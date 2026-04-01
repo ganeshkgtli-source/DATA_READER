@@ -1,0 +1,31 @@
+/* ================= GLOBAL THEME ================= */
+
+:root {
+  --bg-main: #f1f5f9;
+  --card-bg: rgba(255,255,255,0.7);
+  --text-main: #0f172a;
+  --input-bg: #ffffff;
+  --border: #cbd5e1;
+  --primary: #2563eb;
+  --error-bg: rgba(239,68,68,0.15);
+  --error-text: #dc2626;
+}
+
+/* 🌙 DARK MODE AUTO */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-main: radial-gradient(circle at top, #0f172a, #020617);
+    --card-bg: rgba(255,255,255,0.05);
+    --text-main: #e2e8f0;
+    --input-bg: #020617;
+    --border: #334155;
+    --primary: #3b82f6;
+    --error-bg: rgba(239,68,68,0.15);
+    --error-text: #ef4444;
+  }
+}
+body {
+  background: var(--bg-main);
+  color: var(--text-main);
+  margin: 0;
+}

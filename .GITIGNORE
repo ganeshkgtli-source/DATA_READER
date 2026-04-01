@@ -1,0 +1,95 @@
+# ==============================
+# 🔐 ENV & SECRET FILES
+# ==============================
+.env
+.env.*
+*.env
+
+# ==============================
+# 🐍 PYTHON / DJANGO
+# ==============================
+__pycache__/
+*.py[cod]
+*.sqlite3
+db.sqlite3
+*.log
+
+# Django static/media
+staticfiles/
+media/
+
+# Migrations (optional — keep if needed)
+**/migrations/*.py
+!**/migrations/__init__.py
+
+# ==============================
+# 🧪 VIRTUAL ENV
+# ==============================
+venv/
+env/
+ENV/
+.venv/
+
+# ==============================
+# 📦 NODE / REACT
+# ==============================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# React build
+build/
+dist/
+
+# ==============================
+# 🖥️ OS FILES
+# ==============================
+.DS_Store
+Thumbs.db
+
+# ==============================
+# 🧠 IDE / EDITOR
+# ==============================
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ==============================
+# 📊 DATA FILES (IMPORTANT FOR YOU)
+# ==============================
+
+
+
+# Generated Excel / CSV files
+*.csv
+*.xlsx
+*.zip
+
+# Logs (if stored locally)
+logs/
+*.txt
+
+# ==============================
+# 🗃️ DATABASE DUMPS
+# ==============================
+*.sql
+*.dump
+
+# ==============================
+# 🧪 TEST / CACHE
+# ==============================
+.pytest_cache/
+coverage/
+
+# ==============================
+# 🔥 DJANGO SECRET KEY FILES
+# ==============================
+secret_key.txt
+
+# ==============================
+# 🚀 OTHER
+# ==============================
+*.bak
+*.tmp
