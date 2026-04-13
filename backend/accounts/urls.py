@@ -14,12 +14,17 @@ urlpatterns = [
     path("verify-email/", views.verify_email_otp),
 
     # 🔁 DHAN
-    path("dhan/callback/", views.dhan_callback),
+    # path("dhan/callback/", views.dhan_callback),
+    path("consume-dhan-token/", views.consume_dhan_token),
 
     # 🔐 PASSWORD
     path("forgot-password/", views.request_password_reset),
     path("reset-password/", views.reset_password),
-
+        # SUPER ADMIN MANAGEMENT
+    path("super-admin/create-admin/", views.create_admin_user),
+    path("super-admin/users/", views.super_admin_users_list),
+    path("super-admin/users/<int:user_id>/", views.super_admin_user_detail),
+    path("super-admin/admins/", views.super_admin_admins_list),
     # 👤 PROFILE
     path("profile/", views.user_profile),
 

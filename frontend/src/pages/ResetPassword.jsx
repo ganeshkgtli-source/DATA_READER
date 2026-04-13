@@ -1,5 +1,5 @@
 import { useState } from "react";
-import axios from "axios";
+import api from "../api/api.js";
 import { useParams, useNavigate } from "react-router-dom";
 import "../styles/auth.css";
 
@@ -28,14 +28,11 @@ function ResetPassword() {
     setLoading(true);
 
     try {
-      const res = await axios.post(
-        "http://127.0.0.1:8000/api/reset-password/",
-        {
+      const res = await api.post("reset-password/", {
           uid,
           token,
           password
-        }
-      );
+        });
 
       setMessage(res.data?.message || "Password reset successful ✅");
 

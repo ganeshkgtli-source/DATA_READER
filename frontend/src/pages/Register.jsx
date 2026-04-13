@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import axios from "axios";
+import api from "../api/api.js";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import "../styles/auth.css";
 
@@ -58,13 +58,10 @@ function Register() {
     try {
       setLoading(true);
 
-      const res = await axios.post(
-        "http://127.0.0.1:8000/api/register/",
-        {
+      const res = await api.post("register/", {
           ...form,
           terms_accepted: form.terms
-        }
-      );
+        });
 
       if (res.data.status === "success" || res.data.status === "pending") {
         setShowOtp(true);
@@ -84,13 +81,10 @@ function Register() {
     try {
       setLoading(true);
 
-      const res = await axios.post(
-        "http://127.0.0.1:8000/api/verify-email/",
-        {
+      const res = await api.post("verify-email/", {
           email: form.email,
           otp: otp
-        }
-      );
+        });
 
       setSuccess("Email verified successfully ✅");
       setError("");

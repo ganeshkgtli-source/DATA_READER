@@ -6,7 +6,12 @@ import Login from "./pages/Login";
 import Home from "./pages/Home";
 import ResetPassword from "./pages/ResetPassword";
 import Profile from "./pages/Profile";
-
+import SuperAdminLayout from "./pages/superadmin/SuperAdminLayout";
+import SuperAdminDashboard from "./pages/superadmin/SuperAdminDashboard";
+import UsersList from "./pages/superadmin/UsersList";
+import UserDetail from "./pages/superadmin/UserDetail";
+import AdminsList from "./pages/superadmin/AdminsList";
+import CreateAdmin from "./pages/superadmin/CreateAdmin";
 // 🔐 Protect routes
 const PrivateRoute = ({ children }) => {
   const token = localStorage.getItem("access");
@@ -44,7 +49,13 @@ function App() {
             </PrivateRoute>
           }
         />
-
+<Route path="/super-admin" element={<SuperAdminLayout />}>
+  <Route path="dashboard" element={<SuperAdminDashboard />} />
+  <Route path="users" element={<UsersList />} />
+  <Route path="users/:id" element={<UserDetail />} />
+  <Route path="admins" element={<AdminsList />} />
+  <Route path="create-admin" element={<CreateAdmin />} />
+</Route>
       </Routes>
     </Router>
   );

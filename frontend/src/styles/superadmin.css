@@ -1,0 +1,257 @@
+/* ================= SUPER ADMIN LAYOUT ================= */
+
+.superadmin-container {
+    display: flex;
+    min-height: 100vh;
+    background: var(--bg-main);
+    color: var(--text-main);
+}
+
+/* ================= SIDEBAR ================= */
+
+.superadmin-sidebar {
+    width: 260px;
+    background: rgba(15, 23, 42, 0.95);
+    backdrop-filter: blur(16px);
+    color: white;
+    padding: 24px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 4px 0 20px rgba(0,0,0,0.15);
+}
+
+/* ================= LOGO ================= */
+
+.sidebar-logo {
+    font-size: 34px;
+    font-weight: 800;
+    text-align: center;
+    letter-spacing: 4px;
+    margin-bottom: 10px;
+}
+
+.logo-red {
+    color: #ef4444;
+}
+
+/* ================= SIDEBAR TITLE ================= */
+
+.superadmin-sidebar h2 {
+    text-align: center;
+    font-size: 20px;
+    margin-bottom: 18px;
+    color: #f8fafc;
+}
+
+/* ================= SIDEBAR LINKS ================= */
+
+.superadmin-sidebar a {
+    text-decoration: none;
+    color: #cbd5e1;
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-weight: 500;
+    transition: all 0.25s ease;
+}
+
+.superadmin-sidebar a:hover {
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+}
+
+/* ================= LOGOUT ================= */
+
+.logout-btn {
+    margin-top: auto;
+    background: #dc2626;
+    color: white;
+    border: none;
+    padding: 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: 0.25s;
+}
+
+.logout-btn:hover {
+    background: #b91c1c;
+}
+
+/* ================= MAIN CONTENT ================= */
+
+.superadmin-content {
+    flex: 1;
+    padding: 30px;
+    overflow-y: auto;
+}
+
+/* ================= PAGE WRAPPER ================= */
+
+.superadmin-page {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 20px;
+}
+
+/* ================= PAGE HEADINGS ================= */
+
+.superadmin-page h1,
+.superadmin-page h2 {
+    width: 100%;
+    max-width: 900px;
+    margin-bottom: 22px;
+    color: var(--text-main);
+}
+
+/* ================= TABLE ================= */
+
+.superadmin-table {
+    width: 100%;
+    max-width: 1200px;
+    border-collapse: collapse;
+    background: var(--card-bg);
+    backdrop-filter: blur(18px);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.08);
+}
+
+.superadmin-table th,
+.superadmin-table td {
+    padding: 15px 18px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+}
+
+.superadmin-table th {
+    background: rgba(255,255,255,0.08);
+    font-weight: 600;
+}
+
+.superadmin-table tr:hover {
+    background: rgba(37,99,235,0.05);
+}
+
+/* ================= BUTTON ================= */
+
+.superadmin-btn {
+    background: var(--primary);
+    color: white;
+    border: none;
+    padding: 10px 15px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: 0.25s;
+}
+
+.superadmin-btn:hover {
+    opacity: 0.9;
+    transform: translateY(-1px);
+}
+
+/* ================= FORM ================= */
+
+.superadmin-form {
+    width: 100%;
+    max-width: 500px;
+    background: var(--card-bg);
+    backdrop-filter: blur(18px);
+    padding: 28px;
+    border-radius: 16px;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.08);
+}
+
+.superadmin-form input {
+    width: 100%;
+    padding: 13px 14px;
+    margin-bottom: 16px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--input-bg);
+    color: var(--text-main);
+    font-size: 14px;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.superadmin-form input:focus {
+    border-color: var(--primary);
+}
+
+/* ================= USER DETAIL ================= */
+
+.user-detail-card {
+    width: 100%;
+    max-width: 1100px;
+    background: var(--card-bg);
+    backdrop-filter: blur(18px);
+    padding: 28px;
+    border-radius: 18px;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.08);
+}
+
+.user-detail-card h3 {
+    margin-top: 28px;
+    margin-bottom: 14px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--border);
+    color: var(--text-main);
+}
+
+/* ================= DETAIL GRID ================= */
+
+.user-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+}
+
+.user-detail-item {
+    padding: 14px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 12px;
+    border: 1px solid var(--border);
+}
+
+.user-detail-item strong {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 13px;
+    color: #64748b;
+}
+
+/* ================= RESPONSIVE ================= */
+
+@media (max-width: 900px) {
+    .superadmin-container {
+        flex-direction: column;
+    }
+
+    .superadmin-sidebar {
+        width: 100%;
+        flex-direction: row;
+        overflow-x: auto;
+        padding: 14px;
+    }
+
+    .superadmin-sidebar h2,
+    .sidebar-logo {
+        display: none;
+    }
+
+    .superadmin-content {
+        padding: 20px;
+    }
+
+    .superadmin-page h1,
+    .superadmin-page h2,
+    .superadmin-form,
+    .user-detail-card,
+    .superadmin-table {
+        max-width: 100%;
+    }
+}

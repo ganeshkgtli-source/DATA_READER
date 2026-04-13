@@ -1,5 +1,5 @@
 import { useState } from "react";
-import axios from "axios";
+import api from "../api/api.js";
 import { useNavigate, Link } from "react-router-dom";
 import "../styles/auth.css";
 
@@ -21,21 +21,34 @@ function Login() {
     setError("");
 
     try {
-      const res = await axios.post(
-        "http://127.0.0.1:8000/api/login/",
-        form
-      );
+      const res = await api.post("login/", form);
 
-      // ✅ SAVE TOKENS
+      console.log("Login Response:", res.data);
+
+      // SAVE TOKENS
       localStorage.setItem("access", res.data.tokens.access);
       localStorage.setItem("refresh", res.data.tokens.refresh);
+      localStorage.setItem("role", res.data.role);
+      localStorage.setItem("refreshFails", "0");
 
-      // 🔥 HANDLE DHAN LOGIN
+      // =========================
+      // USER WITH DHAN LOGIN FLOW
+      // =========================
       if (res.data.dhan_login_url) {
         window.location.href = res.data.dhan_login_url;
-      } else {
-        navigate("/home");
+        return;
       }
+
+      // =========================
+      // ROLE-BASED REDIRECTION
+      // =========================
+      if (res.data.redirect_to) {
+        navigate(res.data.redirect_to);
+        return;
+      }
+
+      // FALLBACK
+      navigate("/home");
 
     } catch (err) {
       const data = err.response?.data;
@@ -50,6 +63,7 @@ function Login() {
       } else {
         setError(data?.error || "Invalid credentials");
       }
+
     } finally {
       setLoading(false);
     }
@@ -58,6 +72,14 @@ function Login() {
   return (
     <div className="auth-wrapper">
       <div className="auth-card">
+
+        <div className="logo">
+          <span className="logo-red">T</span>ime&nbsp;
+          <span className="logo-red">L</span>ine&nbsp;
+          <span className="logo-red">I</span>nvestments&nbsp;
+          <span className="logo-red">P</span>vt&nbsp;
+          <span className="logo-red">L</span>td
+        </div>
 
         <h2 className="auth-title">Login</h2>
 
@@ -68,8 +90,12 @@ function Login() {
             className="auth-input"
             name="identifier"
             placeholder="Email / Phone / Username"
+            value={form.identifier}
             onChange={(e) =>
-              setForm({ ...form, identifier: e.target.value })
+              setForm({
+                ...form,
+                identifier: e.target.value
+              })
             }
             required
           />
@@ -79,8 +105,12 @@ function Login() {
             type="password"
             name="password"
             placeholder="Password"
+            value={form.password}
             onChange={(e) =>
-              setForm({ ...form, password: e.target.value })
+              setForm({
+                ...form,
+                password: e.target.value
+              })
             }
             required
           />
@@ -91,7 +121,8 @@ function Login() {
         </form>
 
         <div className="auth-footer">
-          Don’t have an account? <Link to="/register">Register</Link>
+          Don’t have an account?{" "}
+          <Link to="/register">Register</Link>
         </div>
 
       </div>

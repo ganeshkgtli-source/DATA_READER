@@ -1,30 +1,35 @@
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import (
+    AllowAny,
+    IsAuthenticated,
+)
 from rest_framework.response import Response
 from rest_framework import status
 from django.contrib.auth import authenticate
-
-from .serializers import LoginSerializer
+from .serializers import (
+    RegisterSerializer,
+    LoginSerializer,
+    UserDashboardSerializer,
+    CreateAdminSerializer,
+    UserListSerializer,
+    SuperAdminUserDetailSerializer,
+)
 from .models import BrokerCredential,  BrokerSession,User
 import requests
-from django.shortcuts import redirect
 from django.utils import timezone
 from datetime import datetime, time
 now = timezone.now()
+from .permissions import IsAdmin, IsSuperAdmin, IsTradingUser
 import hashlib
-
 import uuid
 from django.shortcuts import redirect
 from datetime import datetime, timedelta
-from django.utils import timezone
-import requests
 from django.db import transaction
 from rest_framework_simplejwt.token_blacklist.models import OutstandingToken, BlacklistedToken
-from .serializers import RegisterSerializer,LoginSerializer,UserDashboardSerializer
+ 
 from .tasks import send_reset_email_task
 from django_ratelimit.decorators import ratelimit
 import random
-from django.utils import timezone
 from datetime import timedelta
 from django.core.mail import send_mail
 from django.db.models import Q
@@ -42,7 +47,7 @@ from django.utils.encoding import force_bytes
 from .models import OTP
 from .tasks import send_otp_email
 from .utils import generate_otp,get_valid_broker_session,get_tokens_for_user,blacklist_user_tokens
-from .tasks import send_otp_email
+ 
 
 # 🔐 Helper: Generate JWT tokens
 
@@ -81,9 +86,10 @@ def register_view(request):
                 "message": "Email not verified. OTP sent again.",
                 "email": existing_user.email
             })
-
+        data = request.data.copy()
+        data["role"] = "USER"
         # 🔥 CREATE NEW USER
-        serializer = RegisterSerializer(data=request.data)
+        serializer = RegisterSerializer(data=data)
 
         if not serializer.is_valid():
             return Response({
@@ -224,6 +230,7 @@ def login_view(request):
 
     if not user or not user.check_password(password):
         return Response({"error": "Invalid credentials"}, status=400)
+    
     if not user.is_email_verified:
         OTP.objects.filter(user=user, purpose="email_verify").delete()
 
@@ -237,6 +244,19 @@ def login_view(request):
     }, status=403)
 
     tokens = get_tokens_for_user(user)
+    if user.role in ["ADMIN", "SUPER_ADMIN"]:
+        return Response({
+            "message": "Login success",
+            "tokens": tokens,
+            "role": user.role,
+            "redirect_to": (
+                "/super-admin/dashboard"
+                if user.role == "SUPER_ADMIN"
+                else "/admin/dashboard"
+            ),
+            "dhan_login_url": None
+        })
+
 
     try:
         broker = BrokerCredential.objects.get(user=user)
@@ -250,10 +270,12 @@ def login_view(request):
         print("✅ USING EXISTING TOKEN")
 
         return Response({
-            "message": "Login success",
-            "tokens": tokens,
-            "dhan_login_url": None
-        })
+    "message": "Login success",
+    "tokens": tokens,
+    "role": user.role,
+    "redirect_to": "/home",
+    "dhan_login_url": None
+})
 
     print("❌ NO VALID TOKEN → GENERATING DHAN LOGIN")
 
@@ -280,25 +302,30 @@ def login_view(request):
 
     consent_id = data["consentAppId"]
 
-    # ✅ CREATE NEW SESSION
-    BrokerSession.objects.update_or_create(
-        user=user,
-        client_id=broker.client_id,
-        defaults={
-            "access_token": None,
-            "expires_at": timezone.now()
-        }
-    )
+    
+     
+
+    session, created = BrokerSession.objects.update_or_create(
+    user=user,
+    client_id=broker.client_id,
+    defaults={
+        "access_token": None,
+        "expires_at": timezone.now()
+    }
+)
+
 
     print("✅ NEW PENDING SESSION CREATED")
 
     login_url = f"https://auth.dhan.co/login/consentApp-login?consentAppId={consent_id}"
-
+   
     return Response({
-        "message": "Login success",
-        "tokens": tokens,
-        "dhan_login_url": login_url
-    })
+    "message": "Login success",
+    "tokens": tokens,
+    "role": user.role,
+    "redirect_to": "/home",
+    "dhan_login_url": login_url
+})
 
 
  
@@ -313,32 +340,128 @@ def logout_view(request):
     except Exception as e:
         return Response({"error": "Invalid token"}, status=400)
     
-@api_view(['GET'])
-@permission_classes([AllowAny])
-def dhan_callback(request):
+# @api_view(['GET'])
+# @permission_classes([AllowAny])
+# def dhan_callback(request):
 
-    print("CALLBACK PARAMS:", request.GET)
+#     print("CALLBACK PARAMS:", request.GET)
 
-    token_id = request.GET.get("tokenId")
+#     token_id = request.GET.get("tokenId")
+
+#     if not token_id:
+#         return redirect("http://localhost:5173/login")
+
+#     # ✅ GET LATEST PENDING SESSION
+#     state = request.GET.get("state")
+
+#     if not state:
+#         return redirect("http://localhost:5173/login")
+
+#     session = BrokerSession.objects.filter(
+#     login_state=state,
+#     access_token__isnull=True
+# ).first()
+
+#     if not session:
+#         print("❌ No pending session")
+#         return redirect("http://localhost:5173/login")
+
+#     user = session.user
+#     broker = BrokerCredential.objects.get(user=user)
+
+#     print("🔐 TOKEN ID:", token_id)
+
+#     # 🔁 CALL DHAN API
+#     url = f"https://auth.dhan.co/app/consumeApp-consent?tokenId={token_id}"
+
+#     headers = {
+#         "app_id": broker.api_key,
+#         "app_secret": broker.api_secret
+#     }
+
+#     r = requests.post(url, headers=headers)
+
+#     print("STATUS:", r.status_code)
+#     print("RAW RESPONSE:", r.text)
+
+#     if r.status_code != 200:
+#         print("❌ DHAN AUTH FAILED")
+#         return redirect("http://localhost:5173/login")
+
+#     try:
+#         data = r.json()
+#     except:
+#         print("❌ Invalid JSON")
+#         return redirect("http://localhost:5173/login")
+
+#     if "accessToken" not in data:
+#         print("❌ Token missing")
+#         return redirect("http://localhost:5173/login")
+
+#     access_token = data.get("accessToken")
+#     expiry = data.get("expiryTime")
+#     dhan_client_id = data.get("dhanClientId")
+#     dhan_client_name = data.get("dhanClientName")
+#     dhan_client_ucc = data.get("dhanClientUcc")
+#     poa = data.get("givenPowerOfAttorney")
+
+#     # ✅ HANDLE EXPIRY
+#     if expiry:
+#         try:
+#             expires_at = timezone.make_aware(
+#                 datetime.fromisoformat(expiry)
+#             )
+#         except:
+#             expires_at = timezone.now() + timedelta(hours=24)
+#     else:
+#         expires_at = timezone.now() + timedelta(hours=24)
+
+#     # ✅ SAVE TOKEN
+#     session.access_token = access_token
+#     session.expires_at = expires_at
+#     session.dhan_client_id = dhan_client_id
+#     session.dhan_client_name = dhan_client_name
+#     session.dhan_client_ucc = dhan_client_ucc
+#     session.power_of_attorney = poa
+#     session.save()
+
+#     print("✅ TOKEN STORED SUCCESSFULLY")
+
+#     return redirect("http://localhost:5173/home")
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated, IsTradingUser])
+def consume_dhan_token(request):
+    user = request.user
+    token_id = request.data.get("tokenId")
 
     if not token_id:
-        return redirect("http://localhost:5173/login")
+        return Response(
+            {"error": "tokenId required"},
+            status=400
+        )
 
-    # ✅ GET LATEST PENDING SESSION
+    try:
+        broker = BrokerCredential.objects.get(user=user)
+    except BrokerCredential.DoesNotExist:
+        return Response(
+            {"error": "Broker not linked"},
+            status=400
+        )
+
+    # Get latest pending session for this user
     session = BrokerSession.objects.filter(
+        user=user,
         access_token__isnull=True
     ).order_by("-id").first()
 
     if not session:
-        print("❌ No pending session")
-        return redirect("http://localhost:5173/login")
+        return Response(
+            {"error": "No pending broker session found"},
+            status=400
+        )
 
-    user = session.user
-    broker = BrokerCredential.objects.get(user=user)
-
-    print("🔐 TOKEN ID:", token_id)
-
-    # 🔁 CALL DHAN API
+    # Consume token from Dhan
     url = f"https://auth.dhan.co/app/consumeApp-consent?tokenId={token_id}"
 
     headers = {
@@ -346,56 +469,60 @@ def dhan_callback(request):
         "app_secret": broker.api_secret
     }
 
-    r = requests.post(url, headers=headers)
-
-    print("STATUS:", r.status_code)
-    print("RAW RESPONSE:", r.text)
+    try:
+        r = requests.post(url, headers=headers)
+        data = r.json()
+    except Exception:
+        return Response(
+            {"error": "Failed to contact Dhan"},
+            status=500
+        )
 
     if r.status_code != 200:
-        print("❌ DHAN AUTH FAILED")
-        return redirect("http://localhost:5173/login")
-
-    try:
-        data = r.json()
-    except:
-        print("❌ Invalid JSON")
-        return redirect("http://localhost:5173/login")
+        return Response(
+            {
+                "error": "Dhan auth failed",
+                "details": data
+            },
+            status=400
+        )
 
     if "accessToken" not in data:
-        print("❌ Token missing")
-        return redirect("http://localhost:5173/login")
+        return Response(
+            {
+                "error": "Token missing in Dhan response",
+                "details": data
+            },
+            status=400
+        )
 
-    access_token = data.get("accessToken")
+    # Parse expiry
     expiry = data.get("expiryTime")
-    dhan_client_id = data.get("dhanClientId")
-    dhan_client_name = data.get("dhanClientName")
-    dhan_client_ucc = data.get("dhanClientUcc")
-    poa = data.get("givenPowerOfAttorney")
 
-    # ✅ HANDLE EXPIRY
-    if expiry:
-        try:
-            expires_at = timezone.make_aware(
-                datetime.fromisoformat(expiry)
-            )
-        except:
-            expires_at = timezone.now() + timedelta(hours=24)
-    else:
+    try:
+        expires_at = timezone.make_aware(
+            datetime.fromisoformat(expiry)
+        )
+    except Exception:
         expires_at = timezone.now() + timedelta(hours=24)
 
-    # ✅ SAVE TOKEN
-    session.access_token = access_token
+    # Save token/session data
+    session.access_token = data["accessToken"]
     session.expires_at = expires_at
-    session.dhan_client_id = dhan_client_id
-    session.dhan_client_name = dhan_client_name
-    session.dhan_client_ucc = dhan_client_ucc
-    session.power_of_attorney = poa
+    session.dhan_client_id = data.get("dhanClientId")
+    session.dhan_client_name = data.get("dhanClientName")
+    session.dhan_client_ucc = data.get("dhanClientUcc")
+    session.power_of_attorney = data.get(
+        "givenPowerOfAttorney",
+        False
+    )
+
     session.save()
 
-    print("✅ TOKEN STORED SUCCESSFULLY")
-
-    return redirect("http://localhost:5173/home")
-
+    return Response({
+        "message": "Dhan connected successfully",
+        "redirect_to": "/home"
+    })
 @ratelimit(key='ip', rate='3/m', block=True)
 @api_view(['POST'])
 @permission_classes([AllowAny])
@@ -445,8 +572,7 @@ def reset_password(request):
     blacklist_user_tokens(user)
     return Response({"message": "Password reset successful"})
 
-from rest_framework.permissions import IsAuthenticated
-
+ 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def change_password(request):
@@ -501,7 +627,11 @@ def send_password_otp(request):
 
     # Generate OTP
     OTP.objects.filter(user=user, purpose="password_reset", is_used=False).delete()
-    otp = generate_otp(user, "password_reset")
+    otp = generate_otp(
+    user=user,
+    email=user.email,
+    purpose="password_reset"
+)
     send_otp_email.delay(user.email, otp, "Password Reset")
 
     return Response({"message": "OTP sent to your email"})
@@ -592,6 +722,8 @@ def verify_otp_and_change_password(request):
 def reveal_api_credentials(request):
     user = request.user
     password = request.data.get("password")
+    if request.user.role != "USER":
+        return Response({"error": "Access denied"}, status=403)
 
     if not password:
         return Response({"error": "Password required"}, status=400)
@@ -624,6 +756,9 @@ def update_api_credentials(request):
     password = request.data.get("password")
     api_key = request.data.get("api_key")
     api_secret = request.data.get("api_secret")
+
+    if request.user.role != "USER":
+        return Response({"error": "Access denied"}, status=403)
 
     if not password or not api_key or not api_secret:
         return Response({"error": "All fields are required"}, status=400)
@@ -671,3 +806,60 @@ def access_token_status(request):
         "expires_at": end_of_day,
         "remaining_seconds": int(remaining_seconds)
     })
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated, IsSuperAdmin])
+def create_admin_user(request):
+    serializer = CreateAdminSerializer(data=request.data)
+
+    if not serializer.is_valid():
+        return Response(
+            serializer.errors,
+            status=400
+        )
+
+    user = serializer.save()
+
+    return Response({
+        "message": "Admin created successfully",
+        "admin": UserListSerializer(user).data
+    })
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated, IsSuperAdmin])
+def super_admin_users_list(request):
+    users = User.objects.filter(role="USER").order_by("-date_joined")
+
+    serializer = UserListSerializer(users, many=True)
+
+    return Response(serializer.data)
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated, IsSuperAdmin])
+def super_admin_admins_list(request):
+    admins = User.objects.filter(
+        role__in=["ADMIN", "SUPER_ADMIN"]
+    ).order_by("-date_joined")
+
+    serializer = UserListSerializer(admins, many=True)
+
+    return Response(serializer.data)
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated, IsSuperAdmin])
+def super_admin_user_detail(request, user_id):
+    try:
+        user = User.objects.get(
+            id=user_id,
+            role="USER"
+        )
+    except User.DoesNotExist:
+        return Response(
+            {"error": "User not found"},
+            status=404
+        )
+
+    serializer = SuperAdminUserDetailSerializer(user)
+
+    return Response(serializer.data)

@@ -3,15 +3,32 @@ from django.contrib.auth.models import AbstractUser
 from django.utils import timezone
 from datetime import timedelta
 import hashlib
-
+import uuid
 # ------------------------
 # 1. Custom User
 # ------------------------
+from django.contrib.auth.models import AbstractUser
+from django.db import models
+
+
 class User(AbstractUser):
     email = models.EmailField(unique=True)
     phone = models.CharField(max_length=15, unique=True)
     terms_accepted = models.BooleanField(default=False)
     is_email_verified = models.BooleanField(default=False)
+
+    ROLE_CHOICES = (
+        ("USER", "User"),
+        ("ADMIN", "Admin"),
+        ("SUPER_ADMIN", "Super Admin"),
+    )
+
+    role = models.CharField(
+        max_length=20,
+        choices=ROLE_CHOICES,
+        default="USER"
+    )
+
     def __str__(self):
         return self.username
 
@@ -37,13 +54,20 @@ class BrokerSession(models.Model):
 
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     client_id = models.CharField(max_length=100)
-    access_token = models.TextField(null=True, blank=True)   # ✅ FIX
-    # refresh_token = models.TextField(null=True, blank=True)  # ✅ FIX
+    access_token = models.TextField(null=True, blank=True)     
+    # refresh_token = models.TextField(null=True, blank=True)    
     session_id = models.CharField(max_length=255, null=True, blank=True)  # 👈 ADD
     dhan_client_id = models.CharField(max_length=50, null=True, blank=True)
     dhan_client_name = models.CharField(max_length=255, null=True, blank=True)
     dhan_client_ucc = models.CharField(max_length=50, null=True, blank=True)
     power_of_attorney = models.BooleanField(default=False)
+    login_state = models.UUIDField(
+        default=uuid.uuid4,
+        unique=True,
+        editable=False,
+        null=True,
+        blank=True
+    )
 
     expires_at = models.DateTimeField()
 

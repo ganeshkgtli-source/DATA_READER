@@ -1,29 +1,11 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
+import api, { validateSession } from "../api/api.js";
 import "../styles/profile.css";
 
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
-/* ================= SAFE INTERCEPTOR ================= */
-axios.interceptors.response.use(
-  res => res,
-  err => {
-    const status = err.response?.status;
-    const message = err.response?.data?.detail || err.response?.data?.error;
 
-    // ✅ ONLY logout if token truly invalid
-    if (
-      status === 401 &&
-      message === "Given token not valid for any token type"
-    ) {
-      localStorage.clear();
-      window.location.href = "/login";
-    }
-
-    return Promise.reject(err);
-  }
-);
 
 function Profile() {
   const [data, setData] = useState({});
@@ -44,32 +26,29 @@ function Profile() {
   const [newPassword2, setNewPassword2] = useState("");
   const [confirmPassword2, setConfirmPassword2] = useState("");
 
-  const getToken = () => localStorage.getItem("access");
 
-  useEffect(() => {
-    fetchProfile();
-  }, []);
+
+ useEffect(() => {
+  const init = async () => {
+    const valid = await validateSession();
+
+    if (valid) {
+      fetchProfile();
+    }
+  };
+
+  init();
+}, []);
 
   /* ================= FETCH PROFILE ================= */
   const fetchProfile = async () => {
     try {
-      const res = await axios.get(
-        "http://127.0.0.1:8000/api/profile/",
-        {
-          headers: { Authorization: `Bearer ${getToken()}` }
-        }
-      );
+      const res = await api.get("profile/");
       setData(res.data);
 
     } catch (err) {
-      const status = err.response?.status;
-
-      // ✅ Only redirect if truly unauthorized
-      if (status === 401) {
-        console.log("Token expired → redirect login");
-        localStorage.clear();
-        window.location.href = "/login";
-      }
+      // Global handling takes over
+      console.error("Profile fetch failed:", err);
     }
   };
 
@@ -91,15 +70,11 @@ function Profile() {
   /* ================= UPDATE API ================= */
   const updateApi = async () => {
     try {
-      await axios.post(
-        "http://127.0.0.1:8000/api/profile/update-credentials/",
-        {
+      await api.post("profile/update-credentials/", {
           api_key: apiKey,
           api_secret: apiSecret,
           password
-        },
-        { headers: { Authorization: `Bearer ${getToken()}` } }
-      );
+        });
 
       toast.success("API updated successfully ✅");
 
@@ -120,15 +95,11 @@ function Profile() {
     }
 
     try {
-      const res = await axios.post(
-        "http://127.0.0.1:8000/api/profile/change-password/",
-        {
+      const res = await api.post("profile/change-password/", {
           old_password: oldPassword,
           new_password: newPassword1,
           confirm_password: confirmPassword1
-        },
-        { headers: { Authorization: `Bearer ${getToken()}` } }
-      );
+        });
 
       if (res.data.force_logout) {
         logoutUser(res.data.message);
@@ -142,11 +113,7 @@ function Profile() {
   /* ================= SEND OTP ================= */
   const sendOtp = async () => {
     try {
-      await axios.post(
-        "http://127.0.0.1:8000/api/profile/send-otp/",
-        {},
-        { headers: { Authorization: `Bearer ${getToken()}` } }
-      );
+      await api.post("profile/send-otp/", {});
 
       setOtpSent(true);
       toast.success("OTP sent to your email 📩");
@@ -164,15 +131,11 @@ function Profile() {
     }
 
     try {
-      const res = await axios.post(
-        "http://127.0.0.1:8000/api/profile/verify-otp-password/",
-        {
+      const res = await api.post("profile/verify-otp-password/", {
           otp,
           new_password: newPassword2,
           confirm_password: confirmPassword2
-        },
-        { headers: { Authorization: `Bearer ${getToken()}` } }
-      );
+        });
 
       if (res.data.force_logout) {
         logoutUser(res.data.message);

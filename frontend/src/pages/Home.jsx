@@ -1,63 +1,51 @@
 import "../styles/home.css";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import axios from "axios";
+import api, { validateSession } from "../api/api";
 
 function Home() {
   const navigate = useNavigate();
-
   const [user, setUser] = useState(null);
-  const token = localStorage.getItem("access");
 
-  // ---------------- FETCH USER ----------------
   useEffect(() => {
-    if (!token) return navigate("/login");
-    fetchUser();
+    const init = async () => {
+      if (!localStorage.getItem("access")) {
+        navigate("/login");
+        return;
+      }
+
+      const valid = await validateSession();
+
+      if (valid) {
+        fetchUser();
+      }
+    };
+
+    init();
   }, []);
 
   const fetchUser = async () => {
     try {
-      const res = await axios.get(
-        "http://127.0.0.1:8000/api/profile/",
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-
-      // ✅ FIXED (no .user)
+      const res = await api.get("profile/");
       setUser(res.data);
 
     } catch (err) {
-      console.error("User fetch error:", err);
-      handleLogout();
+      if (err.response?.status !== 401) {
+        handleLogout();
+      }
     }
   };
 
-  // ---------------- LOGOUT ----------------
   const handleLogout = async () => {
     try {
       const refresh = localStorage.getItem("refresh");
 
       if (refresh) {
-        await axios.post(
-          "http://127.0.0.1:8000/api/logout/",
-          { refresh },
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
+        await api.post("logout/", { refresh });
       }
-    } catch (err) {
-      console.log("Logout error:", err);
-    }
+    } catch {}
 
-    localStorage.removeItem("access");
-    localStorage.removeItem("refresh");
-
+    localStorage.clear();
     navigate("/login");
   };
 
