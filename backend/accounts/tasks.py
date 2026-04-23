@@ -9,7 +9,7 @@ resend.api_key = settings.RESEND_API_KEY
 def send_reset_email_task(to_email, reset_link):
     try:
         print("🔥 TASK EXECUTED")
-
+        print((reset_link))
         response = resend.Emails.send({
               "from": "onboarding@resend.dev",
             "to": to_email,

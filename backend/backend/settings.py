@@ -89,12 +89,20 @@ REST_FRAMEWORK = {
 
 # JWT Config
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=1),
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=5),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
     'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATION': True,
 }
-CORS_ALLOW_ALL_ORIGINS = True
+ 
+CORS_ALLOW_CREDENTIALS = True
+
+CORS_ALLOWED_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://192.168.0.102:5173",
+    "https://golden-fish-frontend.vercel.app"
+]
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
@@ -158,4 +166,8 @@ CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_BACKEND = 'redis://localhost:6379/0'
 
 RESEND_API_KEY = "re_H6NVDDqQ_GRbPiogq7a5vUpKAhTPwdYrC"
-FRONTEND_URL = "http://localhost:5173"
+import os
+from dotenv import load_dotenv
+
+load_dotenv() 
+FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")

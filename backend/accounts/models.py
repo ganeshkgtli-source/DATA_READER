@@ -16,6 +16,8 @@ class User(AbstractUser):
     phone = models.CharField(max_length=15, unique=True)
     terms_accepted = models.BooleanField(default=False)
     is_email_verified = models.BooleanField(default=False)
+    resend_count = models.IntegerField(default=0)
+    resend_blocked_until = models.DateTimeField(null=True, blank=True)
 
     ROLE_CHOICES = (
         ("USER", "User"),
@@ -116,3 +118,117 @@ class OTP(models.Model):
     def verify(self, raw_otp):
         hashed = hashlib.sha256(raw_otp.encode()).hexdigest()
         return self.code_hash == hashed
+
+
+class Strategy(models.Model):
+    admin = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="strategies"
+    )
+
+    name = models.CharField(max_length=100)
+
+    symbol = models.CharField(max_length=50)
+
+    entry_time = models.TimeField()
+    exit_time = models.TimeField()
+
+    is_active = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ("admin", "name")
+
+    def __str__(self):
+        return f"{self.admin.username} - {self.name}"
+ 
+class StrategyCondition(models.Model):
+
+    CONDITION_TYPE_CHOICES = (
+        ("ENTRY", "Entry"),
+        ("EXIT", "Exit"),
+    )
+
+    FIELD_CHOICES = (
+        ("OPEN", "Open"),
+        ("HIGH", "High"),
+        ("LOW", "Low"),
+        ("CLOSE", "Close"),
+        ("VOLUME", "Volume"),
+        ("CANDLE_COUNT", "Candle Count"),
+        ("LOT_SIZE", "Lot Size"),
+        ("TARGET", "Target"),
+        ("STOPLOSS", "Stoploss"),
+    )
+
+    OPERATOR_CHOICES = (
+        ("<", "Less Than"),
+        (">", "Greater Than"),
+        ("=", "Equals To"),
+        ("RANGE", "Range"),
+    )
+
+    strategy = models.ForeignKey(
+        Strategy,
+        on_delete=models.CASCADE,
+        related_name="conditions"
+    )
+
+    condition_type = models.CharField(
+        max_length=10,
+        choices=CONDITION_TYPE_CHOICES
+    )
+
+    field_name = models.CharField(
+        max_length=20,
+        choices=FIELD_CHOICES
+    )
+
+    operator = models.CharField(
+        max_length=10,
+        choices=OPERATOR_CHOICES
+    )
+
+    value = models.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        null=True,
+        blank=True
+    )
+
+    range_start = models.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        null=True,
+        blank=True
+    )
+
+    range_end = models.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        null=True,
+        blank=True
+    )
+
+    order = models.PositiveIntegerField(default=1)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["order"]
+
+    def __str__(self):
+        if self.operator == "RANGE":
+            return (
+                f"{self.field_name} BETWEEN "
+                f"{self.range_start}-{self.range_end}"
+            )
+
+        return (
+            f"{self.field_name} "
+            f"{self.operator} "
+            f"{self.value}"
+        )

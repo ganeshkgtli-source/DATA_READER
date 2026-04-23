@@ -1,0 +1,18 @@
+.portfolio-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(280px,1fr));
+  gap: 1.5rem;
+}
+
+.summary-card {
+  padding: 1.5rem;
+  border-radius: 1rem;
+  background: var(--card-bg);
+}
+
+.portfolio-table-wrapper {
+  margin-top: 2rem;
+  border-radius: 1rem;
+  overflow: hidden;
+  background: var(--card-bg);
+}

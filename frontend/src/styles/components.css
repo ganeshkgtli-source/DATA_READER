@@ -1,0 +1,145 @@
+/* ================= COMPONENTS ================= */
+.stat-card,
+.summary-card,
+.content-card,
+.profile-card,
+.auth-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 1rem;
+  box-shadow: var(--shadow-md);
+}
+
+.stat-card {
+  padding: 1.5rem;
+  overflow: hidden;
+  backdrop-filter: blur(10px);
+}
+
+.summary-card {
+  padding: 1.5rem;
+}
+
+.content-card,
+.profile-card,
+.auth-card {
+  padding: 2rem;
+}
+
+/* ================= GRIDS ================= */
+.stats-grid,
+.portfolio-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(280px,1fr));
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.content-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(300px,1fr));
+  gap: 1.5rem;
+}
+
+.profile-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+}
+
+/* ================= INPUTS ================= */
+.auth-input,
+.profile-input {
+  width: 100%;
+  padding: .875rem 1rem;
+  border-radius: .5rem;
+  border: 1px solid var(--input-border);
+  background: var(--input-bg);
+  color: var(--text-primary);
+  font-size: .95rem;
+  transition: all .2s;
+}
+
+.auth-input:focus,
+.profile-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(59,130,246,.1);
+}
+
+/* ================= BUTTONS ================= */
+.auth-button,
+.profile-button,
+.new-trade-btn {
+  width: 100%;
+  padding: .875rem;
+  border: none;
+  border-radius: .5rem;
+  background: var(--primary);
+  color: white;
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all .2s;
+}
+
+.auth-button:hover,
+.profile-button:hover,
+.new-trade-btn:hover {
+  background: var(--primary-hover);
+}
+
+/* ================= STATUS ================= */
+.positive {
+  color: var(--success);
+}
+
+.negative {
+  color: var(--error);
+}
+
+/* ================= TABLES ================= */
+.trades-table-wrapper,
+.portfolio-table-wrapper {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 1rem;
+  overflow: hidden;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.trades-table,
+.portfolio-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .9rem;
+}
+
+.trades-table thead,
+.portfolio-table thead {
+  background: var(--input-bg);
+}
+
+.trades-table th,
+.portfolio-table th {
+  padding: 1rem 1.5rem;
+  text-align: left;
+  color: var(--text-secondary);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.trades-table td,
+.portfolio-table td {
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.trades-table tbody tr:hover,
+.portfolio-table tbody tr:hover {
+  background: var(--input-bg);
+}
+

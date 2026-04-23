@@ -1,111 +1,126 @@
-import "../styles/home.css";
-import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import api, { validateSession } from "../api/api";
-
-function Home() {
+import "../styles/home.css";
+import { useNavigate } from "react-router";
+import Layout from "../components/Layout";
+import { validateSession } from "../api/api.js";
+import { TrendingUp, Activity, Briefcase } from "lucide-react";
+// import "../styles/home.css";
+export default function Home() {
   const navigate = useNavigate();
-  const [user, setUser] = useState(null);
+  const [user] = useState({ username: "Trader" });
 
   useEffect(() => {
     const init = async () => {
-      if (!localStorage.getItem("access")) {
-        navigate("/login");
-        return;
-      }
-
       const valid = await validateSession();
-
-      if (valid) {
-        fetchUser();
+      if (!valid) {
+        navigate("/login");
       }
     };
-
     init();
-  }, []);
+  }, [navigate]);
 
-  const fetchUser = async () => {
-    try {
-      const res = await api.get("profile/");
-      setUser(res.data);
+  const stats = [
+    {
+      title: "Total Balance",
+      value: "₹1,25,000",
+      icon: Activity,
+      gradient: "purple-gradient",
+    },
+    {
+      title: "Today's P&L",
+      value: "+₹2,350",
+      icon: TrendingUp,
+      gradient: "green-gradient",
+      positive: true,
+    },
+    {
+      title: "Open Positions",
+      value: "5 Trades",
+      icon: Briefcase,
+      gradient: "blue-gradient",
+    },
+  ];
 
-    } catch (err) {
-      if (err.response?.status !== 401) {
-        handleLogout();
-      }
-    }
-  };
+  const recentTrades = [
+    { stock: "RELIANCE", qty: 50, price: "₹2,450", profit: "+₹1,200", positive: true },
+    { stock: "TCS", qty: 20, price: "₹3,650", profit: "-₹450", positive: false },
+    { stock: "INFY", qty: 30, price: "₹1,520", profit: "+₹890", positive: true },
+  ];
 
-  const handleLogout = async () => {
-    try {
-      const refresh = localStorage.getItem("refresh");
-
-      if (refresh) {
-        await api.post("logout/", { refresh });
-      }
-    } catch {}
-
-    localStorage.clear();
-    navigate("/login");
-  };
+  const marketOverview = [
+    { index: "NIFTY 50", value: "19,550.25", change: "+0.85%", positive: true },
+    { index: "SENSEX", value: "65,220.30", change: "+1.02%", positive: true },
+    { index: "BANK NIFTY", value: "44,180.50", change: "-0.32%", positive: false },
+  ];
 
   return (
-    <div className="home-container">
+    <Layout>
+      <div className="home-wrapper">
+        {/* Stats Grid */}
+        <section className="stats-grid">
+          {stats.map((stat, index) => {
+            const Icon = stat.icon;
+            return (
+              <div key={index} className={`stat-card ${stat.gradient}`}>
+                <div className="stat-content">
+                  <div className="stat-info">
+                    <p className="stat-label">{stat.title}</p>
+                    <p className={`stat-value ${stat.positive ? "positive" : ""}`}>
+                      {stat.value}
+                    </p>
+                  </div>
+                  <div className="stat-icon">
+                    <Icon className="size-6" />
+                  </div>
+                </div>
+                <div className="stat-glow" />
+              </div>
+            );
+          })}
+        </section>
 
-      {/* ---------------- SIDEBAR ---------------- */}
-      <div className="sidebar">
-        <h2 className="logo">TLIPL</h2>
+        {/* Content Grid */}
+        <div className="content-grid">
+          {/* Recent Trades */}
+          <div className="content-card">
+            <h3 className="card-title">Recent Trades</h3>
+            <div className="trades-list">
+              {recentTrades.map((trade, idx) => (
+                <div key={idx} className="trade-item">
+                  <div className="trade-info">
+                    <p className="trade-name">{trade.stock}</p>
+                    <p className="trade-detail">Qty: {trade.qty}</p>
+                  </div>
+                  <div className="trade-right">
+                    <p className="trade-price">{trade.price}</p>
+                    <p className={`trade-profit ${trade.positive ? "positive" : "negative"}`}>
+                      {trade.profit}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
 
-        <ul className="menu">
-          <li onClick={() => navigate("/home")}>Dashboard</li>
-          <li>Trades</li>
-          <li>Portfolio</li>
-
-          {/* 🔥 PROFILE */}
-          <li onClick={() => navigate("/profile")}>Profile</li>
-
-          <li
-            onClick={handleLogout}
-            style={{ cursor: "pointer", color: "red" }}
-          >
-            Logout
-          </li>
-        </ul>
-      </div>
-
-      {/* ---------------- MAIN ---------------- */}
-      <div className="main">
-
-        {/* NAVBAR */}
-        <div className="navbar">
-          <h3>
-            Welcome, {user ? user.username : "Loading..."} 👋
-          </h3>
+          {/* Market Overview */}
+          <div className="content-card">
+            <h3 className="card-title">Market Overview</h3>
+            <div className="market-list">
+              {marketOverview.map((market, idx) => (
+                <div key={idx} className="market-item">
+                  <div className="market-info">
+                    <p className="market-name">{market.index}</p>
+                    <p className="market-value">{market.value}</p>
+                  </div>
+                  <div className={`market-change ${market.positive ? "positive" : "negative"}`}>
+                    {market.change}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
-
-        {/* CONTENT */}
-        <div className="content">
-
-          <div className="card">
-            <h4>Total Balance</h4>
-            <p>₹1,25,000</p>
-          </div>
-
-          <div className="card">
-            <h4>Today's P&L</h4>
-            <p style={{ color: "green" }}>+₹2,350</p>
-          </div>
-
-          <div className="card">
-            <h4>Open Positions</h4>
-            <p>5 Trades</p>
-          </div>
-
-        </div>
-
       </div>
-    </div>
+    </Layout>
   );
 }
-
-export default Home;

@@ -1,5 +1,11 @@
 from rest_framework import serializers
-from .models import BrokerSession, User, BrokerCredential
+from .models import (
+    BrokerSession,
+    User,
+    BrokerCredential,
+    Strategy,
+    StrategyCondition
+)
 
 
 # ================= REGISTER =================
@@ -214,3 +220,208 @@ class SuperAdminUserDetailSerializer(serializers.ModelSerializer):
             "dhan_client_ucc": session.dhan_client_ucc,
             "power_of_attorney": session.power_of_attorney
         }
+    
+
+class StrategyConditionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = StrategyCondition
+        fields = [
+            "id",
+            "condition_type",
+            "field_name",
+            "operator",
+            "value",
+            "range_start",
+            "range_end",
+            "order"
+        ]
+
+    def validate(self, data):
+        operator = data.get("operator")
+
+        if operator == "RANGE":
+            if data.get("range_start") is None or data.get("range_end") is None:
+                raise serializers.ValidationError(
+                    "RANGE operator requires range_start and range_end"
+                )
+
+            if data["range_start"] >= data["range_end"]:
+                raise serializers.ValidationError(
+                    "range_start must be less than range_end"
+                )
+
+            data["value"] = None
+
+        else:
+            if data.get("value") is None:
+                raise serializers.ValidationError(
+                    "Value required for non-range operators"
+                )
+
+            data["range_start"] = None
+            data["range_end"] = None
+
+        return data
+class StrategySerializer(serializers.ModelSerializer):
+    conditions = StrategyConditionSerializer(many=True)
+
+    class Meta:
+        model = Strategy
+        fields = [
+            "id",
+            "name",
+            "symbol",
+            "entry_time",
+            "exit_time",
+            "is_active",
+            "conditions"
+        ]
+
+    def validate(self, attrs):
+        entry_time = attrs.get("entry_time")
+        exit_time = attrs.get("exit_time")
+
+        if entry_time and exit_time:
+            if entry_time >= exit_time:
+                raise serializers.ValidationError({
+                    "exit_time": "Exit time must be after entry time"
+                })
+
+        return attrs
+
+    def validate_conditions(self, conditions):
+        entry_fields = []
+        exit_fields = []
+
+        for condition in conditions:
+            field_name = condition["field_name"]
+            condition_type = condition["condition_type"]
+            operator = condition.get("operator")
+
+            values_to_check = []
+
+            # -----------------------------------
+            # Collect Values
+            # -----------------------------------
+            if condition.get("value") not in [None, ""]:
+                values_to_check.append(condition["value"])
+
+            if condition.get("range_start") not in [None, ""]:
+                values_to_check.append(condition["range_start"])
+
+            if condition.get("range_end") not in [None, ""]:
+                values_to_check.append(condition["range_end"])
+
+            # -----------------------------------
+            # Integer Only for LOT_SIZE / VOLUME
+            # -----------------------------------
+            if field_name in ["LOT_SIZE", "VOLUME"]:
+                for val in values_to_check:
+                    if float(val) != int(float(val)):
+                        raise serializers.ValidationError(
+                            f"{field_name} must be integer only"
+                        )
+
+            # -----------------------------------
+            # RANGE Validation
+            # -----------------------------------
+            if operator == "RANGE":
+                range_start = condition.get("range_start")
+                range_end = condition.get("range_end")
+
+                if range_start in [None, ""] or range_end in [None, ""]:
+                    raise serializers.ValidationError(
+                        f"RANGE requires both start and end for {field_name}"
+                    )
+
+                if float(range_start) > float(range_end):
+                    raise serializers.ValidationError(
+                        f"Range start cannot exceed range end for {field_name}"
+                    )
+
+            # -----------------------------------
+            # ENTRY Validations
+            # -----------------------------------
+            if condition_type == "ENTRY":
+
+                if field_name in ["TARGET", "STOPLOSS"]:
+                    raise serializers.ValidationError(
+                        f"{field_name} allowed only in EXIT"
+                    )
+
+                if field_name in entry_fields:
+                    raise serializers.ValidationError(
+                        f"Duplicate ENTRY field: {field_name}"
+                    )
+
+                entry_fields.append(field_name)
+
+            # -----------------------------------
+            # EXIT Validations
+            # -----------------------------------
+            elif condition_type == "EXIT":
+
+                if field_name in exit_fields:
+                    raise serializers.ValidationError(
+                        f"Duplicate EXIT field: {field_name}"
+                    )
+
+                exit_fields.append(field_name)
+
+        return conditions
+
+    def create(self, validated_data):
+        conditions_data = validated_data.pop("conditions")
+
+        strategy = Strategy.objects.create(**validated_data)
+
+        for condition in conditions_data:
+            StrategyCondition.objects.create(
+                strategy=strategy,
+                **condition
+            )
+
+        return strategy
+
+    def update(self, instance, validated_data):
+        conditions_data = validated_data.pop(
+            "conditions",
+            None
+        )
+
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+
+        instance.save()
+
+        if conditions_data is not None:
+            instance.conditions.all().delete()
+
+            for condition in conditions_data:
+                StrategyCondition.objects.create(
+                    strategy=instance,
+                    **condition
+                )
+
+        return instance     
+    
+class StrategyListSerializer(serializers.ModelSerializer):
+    conditions = StrategyConditionSerializer(many=True, read_only=True)
+    admin_name = serializers.CharField(
+        source="admin.username",
+        read_only=True
+    )
+
+    class Meta:
+        model = Strategy
+        fields = [
+            "id",
+            "name",
+            "symbol",
+            "admin_name",
+            "entry_time",
+            "exit_time",
+            "is_active",
+            "created_at",
+            "conditions"
+        ]
